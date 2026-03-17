@@ -1,0 +1,100 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: #fff;
+  height: 100vh;
+  overflow: hidden;
+}
+
+.app {
+  position: fixed;
+  inset: 0;
+}
+
+/* ── Center input area ── */
+.center {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  text-align: center;
+}
+
+.prompt {
+  font-size: 20px;
+  color: #333;
+  font-weight: 400;
+}
+
+.idea-input {
+  width: 320px;
+  padding: 12px 18px;
+  font-size: 15px;
+  border: 1.5px solid #e0e0e0;
+  border-radius: 14px;
+  outline: none;
+  text-align: center;
+  transition: border-color 0.2s;
+  color: #222;
+}
+
+.idea-input:focus {
+  border-color: #bbb;
+}
+
+.anchor {
+  height: 1px;
+  width: 1px;
+  opacity: 0;
+}
+
+/* ── Corner emoji objects ── */
+.emoji-object {
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  user-select: none;
+}
+
+.emoji {
+  display: inline-block;
+  font-size: 48px;
+  line-height: 1;
+}
+
+.emoji-label {
+  font-size: 11px;
+  color: #bbb;
+  letter-spacing: 0.02em;
+}
+
+.count {
+  font-size: 13px;
+  color: #888;
+  font-weight: 500;
+}
+
+/* ── Flying token ── */
+.token {
+  position: fixed;
+  background: #fff;
+  border: 1.5px solid #e8e8e8;
+  border-radius: 20px;
+  padding: 6px 14px;
+  font-size: 13px;
+  color: #333;
+  white-space: nowrap;
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+  pointer-events: none;
+  z-index: 100;
+}
