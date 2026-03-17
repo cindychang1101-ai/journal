@@ -1,12 +1,12 @@
 import { useState, useRef } from 'react'
-import { motion } from 'framer-motion'
+import { motion, AnimatePresence } from 'framer-motion'
 import './App.css'
 
 const OBJECTS = [
-  { id: 'learn', emoji: '📄', label: 'learning backpack', style: { top: 60,    left: 80  }, keywords: ['learn', 'read', 'study'] },
-  { id: 'wish',  emoji: '⭐', label: 'wish jar',          style: { top: 60,    right: 80 }, keywords: [] },
-  { id: 'tasks', emoji: '🟨', label: 'sticky notes',      style: { bottom: 60, left: 80  }, keywords: ['should', 'need', 'buy', 'do'] },
-  { id: 'grow',  emoji: '🌱', label: 'ideas to grow',     style: { bottom: 60, right: 80 }, keywords: ['build', 'create', 'start', 'idea'] },
+  { id: 'learn', emoji: '📄', label: 'learning backpack', style: { top: 60,    left: 80  }, panelOffset: { top: 0, left: 'calc(100% + 14px)' },    keywords: ['learn', 'read', 'study'] },
+  { id: 'wish',  emoji: '⭐', label: 'wish jar',          style: { top: 60,    right: 80 }, panelOffset: { top: 0, right: 'calc(100% + 14px)' },   keywords: [] },
+  { id: 'tasks', emoji: '🟨', label: 'sticky notes',      style: { bottom: 60, left: 80  }, panelOffset: { bottom: 'calc(100% + 14px)', left: 0 },  keywords: ['should', 'need', 'buy', 'do'] },
+  { id: 'grow',  emoji: '🌱', label: 'ideas to grow',     style: { bottom: 60, right: 80 }, panelOffset: { bottom: 'calc(100% + 14px)', right: 0 }, keywords: ['build', 'create', 'start', 'idea'] },
 ]
 
 function classify(text) {
@@ -20,52 +20,62 @@ function classify(text) {
 let uid = 0
 
 export default function App() {
-  const [input, setInput]   = useState('')
-  const [tokens, setTokens] = useState([])
-  const [counts, setCounts] = useState({ wish: 0, learn: 0, tasks: 0, grow: 0 })
-  const [pops, setPops]     = useState({})
-  const [bursts, setBursts] = useState([])
+  const [input, setInput]     = useState('')
+  const [tokens, setTokens]   = useState([])
+  const [ideas, setIdeas]     = useState({ wish: [], learn: [], tasks: [], grow: [] })
+  const [pops, setPops]       = useState({})
+  const [bursts, setBursts]   = useState([])
+  const [openPanel, setOpenPanel] = useState(null)
   const emojiRefs = useRef({})
   const anchorRef = useRef(null)
 
   const handleSubmit = (e) => {
     e.preventDefault()
-    if (!input.trim()) return
+    const ideaText = input.trim()
+    if (!ideaText) return
 
-    const targetId = classify(input)
+    const targetId = classify(ideaText)
     const targetEl = emojiRefs.current[targetId]
     const anchorEl = anchorRef.current
     if (!targetEl || !anchorEl) return
 
-    const tRect = targetEl.getBoundingClientRect()
-    const aRect = anchorEl.getBoundingClientRect()
-
+    const tRect   = targetEl.getBoundingClientRect()
+    const aRect   = anchorEl.getBoundingClientRect()
     const startX  = aRect.left + aRect.width  / 2
     const startY  = aRect.top  + aRect.height / 2
     const targetX = tRect.left + tRect.width  / 2
     const targetY = tRect.top  + tRect.height / 2
-    const dx = targetX - startX
-    const dy = targetY - startY
 
     const id = ++uid
-    setTokens(prev => [...prev, { id, text: input, startX, startY, dx, dy, targetX, targetY }])
+    setTokens(prev => [...prev, { id, text: ideaText, startX, startY, dx: targetX - startX, dy: targetY - startY, targetX, targetY }])
     setInput('')
 
     setTimeout(() => {
-      setCounts(c => ({ ...c, [targetId]: c[targetId] + 1 }))
-      setPops(p => ({ ...p, [targetId]: true }))
+      setIdeas(prev => ({ ...prev, [targetId]: [...prev[targetId], ideaText] }))
+      setPops(p  => ({ ...p,  [targetId]: true }))
       setBursts(prev => [...prev, { id: ++uid, targetX, targetY }])
       setTokens(prev => prev.filter(t => t.id !== id))
       setTimeout(() => setPops(p => ({ ...p, [targetId]: false })), 600)
     }, 1300)
   }
 
+  const togglePanel = (id) => setOpenPanel(prev => prev === id ? null : id)
+
   return (
     <div className="app">
 
+      {openPanel && (
+        <div className="backdrop" onClick={() => setOpenPanel(null)} />
+      )}
+
       {/* Corner emoji objects */}
       {OBJECTS.map(obj => (
-        <div key={obj.id} className="emoji-object" style={obj.style}>
+        <div
+          key={obj.id}
+          className="emoji-object"
+          style={obj.style}
+          onClick={() => togglePanel(obj.id)}
+        >
           <motion.span
             ref={el => emojiRefs.current[obj.id] = el}
             className="emoji"
@@ -78,17 +88,40 @@ export default function App() {
             {obj.emoji}
           </motion.span>
           <div className="emoji-label">{obj.label}</div>
-          {counts[obj.id] > 0 && (
+          {ideas[obj.id].length > 0 && (
             <motion.div
-              key={counts[obj.id]}
+              key={ideas[obj.id].length}
               className="count"
               initial={{ scale: 2, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               transition={{ type: 'spring', stiffness: 500, damping: 18 }}
             >
-              ×{counts[obj.id]}
+              ×{ideas[obj.id].length}
             </motion.div>
           )}
+
+          {/* Ideas panel */}
+          <AnimatePresence>
+            {openPanel === obj.id && (
+              <motion.div
+                className="idea-panel"
+                style={obj.panelOffset}
+                initial={{ opacity: 0, scale: 0.9 }}
+                animate={{ opacity: 1, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.9 }}
+                transition={{ type: 'spring', stiffness: 420, damping: 26 }}
+                onClick={e => e.stopPropagation()}
+              >
+                <div className="idea-panel-title">{obj.label}</div>
+                {ideas[obj.id].length === 0
+                  ? <div className="idea-empty">nothing here yet</div>
+                  : ideas[obj.id].map((text, i) => (
+                      <div key={i} className="idea-item">· {text}</div>
+                    ))
+                }
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       ))}
 
